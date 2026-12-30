@@ -1,5 +1,6 @@
 """Main FastAPI entry point for Renaissance '27 Cash Verification & Pass System."""
 
+import logging
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -8,17 +9,24 @@ from fastapi.responses import JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
 from app.config import get_settings
-from app.database import close_db, connect_db
+from app.database import close_db, connect_db, get_db_error, is_db_connected
 from app.routers import admin, admin_verify, auth, gate, public, teacher
 from app.security import set_csrf_cookie
 from app.templates_env import render
 
+logger = logging.getLogger("ren27")
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    await connect_db()
+    try:
+        await connect_db()
+        logger.info("MongoDB connected and indexes verified.")
+    except Exception as exc:
+        # Keep the web service alive so /health and error pages explain the missing
+        # MONGODB_URI or Atlas Network Access block instead of crashing in a boot loop.
+        logger.error("MongoDB startup connection failed: %s", exc)
     yield
     await close_db()
 
@@ -43,6 +51,18 @@ async def csrf_cookie_middleware(request: Request, call_next):
     return response
 
 
+@app.exception_handler(RuntimeError)
+async def runtime_error_handler(request: Request, exc: RuntimeError):
+    if request.url.path.startswith("/api/"):
+        return JSONResponse({"detail": str(exc)}, status_code=503)
+    return render(
+        request,
+        "error.html",
+        {"status_code": 503, "detail": str(exc)},
+        status_code=503,
+    )
+
+
 @app.exception_handler(HTTPException)
 async def http_exception_handler(request: Request, exc: HTTPException):
     if exc.status_code == 303 and exc.headers and exc.headers.get("Location"):
@@ -59,7 +79,13 @@ async def http_exception_handler(request: Request, exc: HTTPException):
 
 @app.get("/health")
 async def health_check():
-    return {"status": "ok", "event": settings.event_name}
+    connected = is_db_connected()
+    return {
+        "status": "ok" if connected else "degraded",
+        "event": settings.event_name,
+        "database": "connected" if connected else "disconnected",
+        "error": None if connected else get_db_error(),
+    }
 
 
 # Wire all routers

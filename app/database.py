@@ -6,20 +6,43 @@ from app.config import get_settings
 # Global client/database references managed by FastAPI lifespan (and tests)
 _client: AsyncMongoClient | None = None
 _db = None
+_last_error: str | None = None
 
 
 async def connect_db(uri: str | None = None, db_name: str | None = None):
     """Open the async MongoDB client and ensure all required indexes exist."""
-    global _client, _db
+    global _client, _db, _last_error
     settings = get_settings()
-    _client = AsyncMongoClient(
-        uri or settings.mongodb_uri,
-        maxPoolSize=50,
-        serverSelectionTimeoutMS=5000,
-    )
-    _db = _client[db_name or settings.database_name]
-    await ensure_indexes(_db)
-    return _db
+    target_uri = (uri or settings.mongodb_uri or "").strip()
+    if not target_uri:
+        _last_error = "MONGODB_URI is not set."
+        raise RuntimeError(_last_error)
+
+    try:
+        client = AsyncMongoClient(
+            target_uri,
+            maxPoolSize=50,
+            serverSelectionTimeoutMS=5000,
+        )
+        db = client[db_name or settings.database_name]
+        await ensure_indexes(db)
+        _client = client
+        _db = db
+        _last_error = None
+        return _db
+    except Exception as exc:
+        _last_error = str(exc)
+        raise
+
+
+def is_db_connected() -> bool:
+    """Return True if MongoDB initialized cleanly."""
+    return _db is not None
+
+
+def get_db_error() -> str | None:
+    """Return the last connection error message, if any."""
+    return _last_error
 
 
 async def close_db():
@@ -34,7 +57,14 @@ async def close_db():
 def get_db():
     """Return the active async database handle."""
     if _db is None:
-        raise RuntimeError("Database is not initialized. Call connect_db() first.")
+        hint = (
+            "Database is not connected. Set the MONGODB_URI environment variable "
+            "to your MongoDB Atlas connection string in Render Environment Settings, "
+            "and allow Render IPs (0.0.0.0/0) in Atlas Network Access."
+        )
+        if _last_error:
+            hint = f"{hint} (Last error: {_last_error})"
+        raise RuntimeError(hint)
     return _db
 
 
