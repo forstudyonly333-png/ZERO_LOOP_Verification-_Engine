@@ -1,0 +1,81 @@
+{% extends "base_public.html" %}
+{% block title %}My Pass — {{ event_name }}{% endblock %}
+{% block content %}
+<div class="form-card">
+  <h1 style="font-size:1.5rem; margin-bottom:6px;">Get My Pass</h1>
+  <p style="color:var(--muted); font-size:0.9rem; margin:0 0 18px;">
+    Enter the Student ID, college email, and claim code printed on your faculty desk receipt.
+  </p>
+
+  {% if error %}
+    <div class="alert alert-error">{{ error }}</div>
+  {% endif %}
+
+  <form method="post" action="/my-pass">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <div class="field">
+      <label for="student_id">Student ID</label>
+      <input id="student_id" name="student_id" type="text" required placeholder="e.g. SZ0181" value="{{ form.student_id }}" autocomplete="off">
+    </div>
+    <div class="field">
+      <label for="email">College Email</label>
+      <input id="email" name="email" type="email" required placeholder="name{{ allowed_email_domain }}" value="{{ form.email }}" autocomplete="off">
+      <div class="hint">Must match your registered {{ allowed_email_domain }} email.</div>
+    </div>
+    <div class="field">
+      <label for="claim_code">Claim Code</label>
+      <input id="claim_code" name="claim_code" type="text" required placeholder="e.g. REN-8421" autocomplete="off">
+      <div class="hint">Lost your code? Show your physical ID card at the faculty desk for a new one.</div>
+    </div>
+    <button type="submit" class="btn btn-gold btn-block">Check Pass Status</button>
+  </form>
+</div>
+
+{% if student %}
+<div class="pass-card status-{{ student.status }}">
+  <span class="status-pill pill-{{ student.status }}">
+    {% if student.status == "ACTIVE" %}Verified &middot; Active Pass
+    {% elif student.status == "PENDING_VERIFICATION" %}Pending Verification (QR Locked)
+    {% elif student.status == "HOLD" %}On Hold
+    {% elif student.status == "REVOKED" %}Revoked
+    {% else %}{{ student.status }}{% endif %}
+  </span>
+
+  <div class="pass-name">{{ student.name }}</div>
+  <div class="pass-meta">{{ student.student_id }} &middot; {{ student.branch }} &middot; Year {{ student.year }}</div>
+
+  {% if student.status == "ACTIVE" and qr_svg %}
+    <div class="qr-frame">{{ qr_svg | safe }}</div>
+    <p style="font-size:0.86rem; color:var(--muted); margin:6px 0 14px;">
+      Present this QR with your physical JECRC ID card at the gate.
+      {% if student.scanned_at %}<br><strong style="color:#fca5a5;">Already scanned at {{ student.scanned_at | ist }}</strong>{% endif %}
+    </p>
+    <a class="btn btn-gold btn-block" href="/my-pass/download">Download QR Pass (PNG)</a>
+  {% elif student.status == "PENDING_VERIFICATION" %}
+    <div class="alert alert-warn" style="text-align:left; margin-top:12px;">
+      <strong>Cash received — waiting for Tech Team verification.</strong><br>
+      Your QR code will unlock automatically here once your faculty batch is verified. No email needed!
+    </div>
+  {% elif student.status == "HOLD" %}
+    <div class="alert alert-hold" style="text-align:left; margin-top:12px;">
+      <strong>Your pass is on HOLD.</strong><br>
+      Reason: {{ student.status_reason or "Please check with the Tech Team desk." }}
+    </div>
+  {% elif student.status == "REVOKED" %}
+    <div class="alert alert-error" style="text-align:left; margin-top:12px;">
+      <strong>This pass has been REVOKED.</strong><br>
+      Reason: {{ student.status_reason or "Contact the Tech Team desk." }}
+    </div>
+  {% endif %}
+
+  <div class="pass-details">
+    <div><span>Student ID</span><strong>{{ student.student_id }}</strong></div>
+    <div><span>Section</span><strong>{{ student.section }}</strong></div>
+    <div><span>Receipt No.</span><strong>{{ student.receipt_no or "—" }}</strong></div>
+    <div><span>Branch / Year</span><strong>{{ student.branch }} / Y{{ student.year }}</strong></div>
+  </div>
+
+  <a class="btn btn-wa btn-block" href="{{ wa_url }}" target="_blank" rel="noopener">WhatsApp Support (with Status)</a>
+</div>
+{% endif %}
+{% endblock %}

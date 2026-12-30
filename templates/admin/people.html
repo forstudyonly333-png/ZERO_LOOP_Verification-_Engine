@@ -1,0 +1,196 @@
+{% extends "base_staff.html" %}
+{% block title %}Manage People — {{ event_name }}{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>People Management (Super Admin)</h1>
+    <p class="subtitle">Safe delete: records with NO payment/scan history are deleted; records with history are deactivated &amp; restorable.</p>
+  </div>
+</div>
+
+{% if msg %}<div class="alert alert-ok">{{ msg }}</div>{% endif %}
+{% if err %}<div class="alert alert-err">{{ err }}</div>{% endif %}
+
+{% if bulk_preview %}
+<div class="card" style="border:2px solid var(--orange); background:#fff7ed;">
+  <h2>Bulk Removal Preview</h2>
+  <p class="small">
+    <strong>{{ bulk_preview.will_delete | length }}</strong> will be permanently deleted (no history) &middot;
+    <strong>{{ bulk_preview.will_deactivate | length }}</strong> will be deactivated (history preserved) &middot;
+    <strong>{{ bulk_preview.will_skip | length }}</strong> will be skipped.
+  </p>
+  {% if bulk_preview.will_delete %}
+    <p class="small"><strong>Permanent delete:</strong> {% for x in bulk_preview.will_delete %}<span class="mono">{{ x.student_id }}</span>{% if not loop.last %}, {% endif %}{% endfor %}</p>
+  {% endif %}
+  {% if bulk_preview.will_deactivate %}
+    <p class="small"><strong>Deactivate (restorable):</strong> {% for x in bulk_preview.will_deactivate %}<span class="mono">{{ x.student_id }} ({{ x.status }})</span>{% if not loop.last %}, {% endif %}{% endfor %}</p>
+  {% endif %}
+  {% if bulk_preview.will_skip %}
+    <p class="small text-muted"><strong>Skipped:</strong> {% for x in bulk_preview.will_skip %}{{ x.student_id }} ({{ x.reason }}){% if not loop.last %}, {% endif %}{% endfor %}</p>
+  {% endif %}
+
+  {% if bulk_preview.actionable_count > 0 %}
+  <form method="post" action="/admin/people/students/bulk-delete-confirm" class="inline-form mt-2">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <input type="hidden" name="bulk_ids_json" value="{{ bulk_ids_json }}">
+    <label class="lbl" style="margin:0;">Type <strong>{{ bulk_preview.actionable_count }}</strong> to confirm:</label>
+    <input type="text" name="confirm_count" required style="width:90px;">
+    <button class="btn btn-red" type="submit">Confirm Removal</button>
+    <a class="btn btn-outline" href="/admin/people">Cancel</a>
+  </form>
+  {% else %}
+    <a class="btn btn-outline mt-2" href="/admin/people">Back</a>
+  {% endif %}
+</div>
+{% endif %}
+
+<div class="grid-2">
+  <div class="card">
+    <h2>Add Single Student</h2>
+    <form method="post" action="/admin/people/students">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <div class="form-row">
+        <div><label class="lbl">Student ID</label><input type="text" name="student_id" required placeholder="SZ0999"></div>
+        <div><label class="lbl">Roll No.</label><input type="text" name="roll_no" required placeholder="24EJCCS999"></div>
+        <div><label class="lbl">Name</label><input type="text" name="name" required></div>
+        <div><label class="lbl">Branch</label><input type="text" name="branch" required placeholder="CSE"></div>
+        <div><label class="lbl">Year</label><input type="number" name="year" min="1" max="5" value="1" required></div>
+        <div><label class="lbl">Section</label><input type="text" name="section" required placeholder="C"></div>
+        <div><label class="lbl">Phone</label><input type="text" name="phone" required placeholder="9876543210"></div>
+        <div><label class="lbl">College Email</label><input type="email" name="email" required placeholder="user{{ allowed_email_domain }}"></div>
+      </div>
+      <button class="btn btn-dark" type="submit">Add Student</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <h2>Add Faculty / Staff Account</h2>
+    <form method="post" action="/admin/people/staff">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <div class="form-row">
+        <div><label class="lbl">Username</label><input type="text" name="username" required placeholder="teacher3"></div>
+        <div><label class="lbl">Full Name</label><input type="text" name="name" required placeholder="Prof. Sharma"></div>
+        <div>
+          <label class="lbl">Role (one per account)</label>
+          <select name="role" required>
+            <option value="teacher">teacher (cash desk)</option>
+            <option value="appadmin">appadmin (gate scanner)</option>
+            <option value="superadmin">superadmin (verifier / head)</option>
+          </select>
+        </div>
+        <div><label class="lbl">Password</label><input type="password" name="password" minlength="6" required></div>
+      </div>
+      <button class="btn btn-dark" type="submit">Create Staff Account</button>
+    </form>
+  </div>
+</div>
+
+<div class="card">
+  <h2>Staff Accounts (Active Super Admins: {{ active_superadmins }})</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Username</th><th>Name</th><th>Role</th><th>Status</th><th>Action</th></tr></thead>
+      <tbody>
+        {% for s in staff_list %}
+        <tr class="{% if not s.is_active %}inactive-row{% endif %}">
+          <td class="mono"><strong>{{ s.username }}</strong></td>
+          <td>{{ s.name }}</td>
+          <td><span class="badge b-CLOSED">{{ s.role }}</span></td>
+          <td>{% if s.is_active %}<span class="badge b-ACTIVE">ACTIVE</span>{% else %}<span class="badge b-REVOKED">DEACTIVATED</span>{% endif %}</td>
+          <td>
+            {% if s.is_active %}
+            <form method="post" action="/admin/people/staff/{{ s.username }}/deactivate" onsubmit="return confirm('Deactivate {{ s.username }}? They will be logged out immediately. Past cash history stays.');">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+              <button class="btn btn-red btn-sm" type="submit">Deactivate</button>
+            </form>
+            {% else %}
+            <form method="post" action="/admin/people/staff/{{ s.username }}/restore">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+              <button class="btn btn-green btn-sm" type="submit">Restore</button>
+            </form>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="card">
+  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
+    <h2 style="margin:0;">Students (showing up to 200)</h2>
+    <form method="get" action="/admin/people" class="inline-form">
+      <input type="text" name="q" placeholder="Search ID, Roll, Name, Email" value="{{ q }}" style="width:220px;">
+      <select name="status_filter" style="width:auto;">
+        <option value="">All statuses</option>
+        {% for st in ["NOT_PAID", "PENDING_VERIFICATION", "ACTIVE", "HOLD", "REVOKED"] %}
+          <option value="{{ st }}" {% if status_filter == st %}selected{% endif %}>{{ st }}</option>
+        {% endfor %}
+      </select>
+      <label class="small"><input type="checkbox" name="show_inactive" value="1" {% if show_inactive %}checked{% endif %}> Show deactivated</label>
+      <button class="btn btn-dark btn-sm" type="submit">Filter</button>
+    </form>
+  </div>
+
+  <form method="post" action="/admin/people/students/bulk-delete-preview">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-bottom:12px; background:#f8fafc; padding:10px; border-radius:8px; border:1px solid var(--border);">
+      <input type="text" name="ids_text" placeholder="Optional: paste Student IDs separated by commas to remove" style="flex:1; min-width:220px;">
+      <button class="btn btn-orange btn-sm" type="submit">Preview Bulk Remove (checked or pasted)</button>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th></th><th>Student ID</th><th>Roll No.</th><th>Name</th><th>Group</th><th>Email / Phone</th><th>Status</th><th>Actions</th></tr>
+        </thead>
+        <tbody>
+          {% for stu in students %}
+          <tr class="{% if not stu.is_active %}inactive-row{% endif %}">
+            <td><input type="checkbox" name="selected_ids" value="{{ stu.student_id }}"></td>
+            <td class="mono"><strong>{{ stu.student_id }}</strong></td>
+            <td class="mono small">{{ stu.roll_no }}</td>
+            <td>{{ stu.name }}{% if not stu.is_active %} <span class="badge b-REVOKED">OFF</span>{% endif %}</td>
+            <td class="small">{{ stu.branch }} Y{{ stu.year }}-{{ stu.section }}</td>
+            <td class="small">{{ stu.email }}<br><span class="text-muted">{{ stu.phone }}</span></td>
+            <td><span class="badge b-{{ stu.status }}">{{ stu.status }}</span></td>
+            <td class="small">
+              {% if stu.is_active %}
+              <details>
+                <summary style="cursor:pointer; color:var(--blue); font-weight:700;">Edit</summary>
+                <form method="post" action="/admin/people/students/{{ stu.student_id }}/edit" style="min-width:200px; margin-top:6px;">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                  <input type="text" name="name" value="{{ stu.name }}" required style="margin-bottom:4px;">
+                  <input type="text" name="branch" value="{{ stu.branch }}" required style="margin-bottom:4px;">
+                  <div style="display:flex; gap:4px; margin-bottom:4px;">
+                    <input type="number" name="year" value="{{ stu.year }}" min="1" max="5" required>
+                    <input type="text" name="section" value="{{ stu.section }}" required>
+                  </div>
+                  <input type="text" name="phone" value="{{ stu.phone }}" required style="margin-bottom:4px;">
+                  <input type="email" name="email" value="{{ stu.email }}" required style="margin-bottom:4px;">
+                  <button class="btn btn-blue btn-sm" type="submit">Save</button>
+                </form>
+              </details>
+              {% if stu.status in ("PENDING_VERIFICATION", "ACTIVE", "HOLD") %}
+              <form method="post" action="/admin/people/students/{{ stu.student_id }}/reissue-code" style="margin-top:4px;">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <button class="btn btn-orange btn-sm" type="submit">Reissue Code</button>
+              </form>
+              {% endif %}
+              {% else %}
+              <form method="post" action="/admin/people/students/restore">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <input type="hidden" name="student_id" value="{{ stu.student_id }}">
+                <button class="btn btn-green btn-sm" type="submit">Restore</button>
+              </form>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </form>
+</div>
+{% endblock %}

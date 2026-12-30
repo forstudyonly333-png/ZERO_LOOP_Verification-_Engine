@@ -1,0 +1,48 @@
+{% extends "base_public.html" %}
+{% block title %}Help & Query — {{ event_name }}{% endblock %}
+{% block content %}
+<div class="form-card" style="max-width:540px;">
+  <h1 style="font-size:1.5rem; margin-bottom:6px;">Ticket Help / Report Issue</h1>
+  <p style="color:var(--muted); font-size:0.9rem; margin:0 0 18px;">
+    Wrong email stored, pass still yellow, or lost claim code? Send a query below. For safety, this form never edits your record directly — the Tech Team checks your ID card first.
+  </p>
+
+  {% if msg %}<div class="alert alert-success">{{ msg }}</div>{% endif %}
+  {% if error %}<div class="alert alert-error">{{ error }}</div>{% endif %}
+
+  <form method="post" action="/query">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <div class="field">
+      <label for="student_id">Student ID (optional if unknown)</label>
+      <input id="student_id" name="student_id" type="text" placeholder="e.g. SZ0181" value="{{ form.get('student_id', '') }}">
+    </div>
+    <div class="field">
+      <label for="name">Full Name</label>
+      <input id="name" name="name" type="text" required value="{{ form.get('name', '') }}">
+    </div>
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+      <div class="field">
+        <label for="branch">Branch</label>
+        <input id="branch" name="branch" type="text" required placeholder="CSE" value="{{ form.get('branch', '') }}">
+      </div>
+      <div class="field">
+        <label for="year">Year</label>
+        <input id="year" name="year" type="text" required placeholder="1" value="{{ form.get('year', '') }}">
+      </div>
+    </div>
+    <div class="field">
+      <label for="email">Email to reach you</label>
+      <input id="email" name="email" type="email" required value="{{ form.get('email', '') }}">
+    </div>
+    <div class="field">
+      <label for="message">Describe the issue</label>
+      <textarea id="message" name="message" rows="3" required placeholder="e.g. My stored college email has a typo...">{{ form.get('message', '') }}</textarea>
+    </div>
+    <button type="submit" class="btn btn-gold btn-block">Submit Query</button>
+  </form>
+
+  <div style="margin-top:16px; text-align:center;">
+    <a class="btn btn-wa btn-block" href="{{ wa_url }}" target="_blank" rel="noopener">Chat on WhatsApp Help Desk</a>
+  </div>
+</div>
+{% endblock %}

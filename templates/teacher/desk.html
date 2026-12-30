@@ -1,0 +1,148 @@
+{% extends "base_staff.html" %}
+{% block title %}Teacher Desk — {{ event_name }}{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Teacher Cash Desk</h1>
+    <p class="subtitle">Ticket price: <strong>{{ ticket_price | inr }}</strong> &middot; Day: <strong>{{ fest_day_label }}</strong> &middot; Teachers cannot unlock QR passes.</p>
+  </div>
+  <a class="btn btn-outline" href="{{ google_form_url }}" target="_blank" rel="noopener">Audit Google Form</a>
+</div>
+
+{% if msg %}<div class="alert alert-ok">{{ msg }}</div>{% endif %}
+{% if err %}<div class="alert alert-err">{{ err }}</div>{% endif %}
+
+<div class="stat-grid">
+  <div class="stat-card">
+    <div class="stat-label">My Students Paid</div>
+    <div class="stat-value">{{ my_entries_count }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Total Cash Collected</div>
+    <div class="stat-value">{{ my_total_cash | inr }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">My Batches</div>
+    <div class="stat-value">{{ batches | length }}</div>
+  </div>
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <h2>Find Student by Student ID</h2>
+    <form method="get" action="/teacher" style="display:flex; gap:8px;">
+      <input type="text" name="q" placeholder="Enter Student ID (e.g. SZ0181)" value="{{ q }}" required autofocus>
+      <button class="btn btn-dark" type="submit">Search</button>
+    </form>
+
+    {% if search_error %}
+      <div class="alert alert-err mt-2">{{ search_error }}</div>
+    {% endif %}
+
+    {% if student %}
+    <div style="margin-top:16px; padding:14px; background:#f8fafc; border:1px solid var(--border); border-radius:8px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+        <div>
+          <strong style="font-size:1.15rem;">{{ student.name }}</strong><br>
+          <span class="mono">{{ student.student_id }}</span> &middot; Roll: <span class="mono">{{ student.roll_no }}</span>
+        </div>
+        <span class="badge b-{{ student.status }}">{{ student.status }}</span>
+      </div>
+      <div class="small text-muted mt-2">
+        {{ student.branch }} &middot; Year {{ student.year }} &middot; Section {{ student.section }}<br>
+        Phone: {{ student.phone }} &middot; Email: {{ student.email }}
+        {% if student.current_batch_id %}<br>Batch: <strong class="mono">{{ student.current_batch_id }}</strong> &middot; Receipt: <span class="mono">{{ student.receipt_no }}</span>{% endif %}
+      </div>
+
+      {% if not student.is_active %}
+        <div class="alert alert-err mt-2">This student record is deactivated. Contact Tech Team.</div>
+      {% elif student.status == "NOT_PAID" %}
+        <form method="post" action="/teacher/collect" class="mt-3" onsubmit="return confirm('Confirm: Have you received {{ ticket_price | inr }} CASH from {{ student.name }} ({{ student.student_id }})?');">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <input type="hidden" name="student_id" value="{{ student.student_id }}">
+          <button class="btn btn-green" type="submit">Collect Cash ({{ ticket_price | inr }})</button>
+        </form>
+      {% elif student.status in ("PENDING_VERIFICATION", "ACTIVE", "HOLD") %}
+        <div class="alert alert-warn mt-2">Cash already collected. QR unlocks only after Tech Team verification.</div>
+        <form method="post" action="/teacher/reissue-code" class="mt-2" onsubmit="return confirm('Did you check the physical ID card? This immediately stops the old claim code from working.');">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <input type="hidden" name="student_id" value="{{ student.student_id }}">
+          <button class="btn btn-orange btn-sm" type="submit">Reissue Lost Claim Code</button>
+        </form>
+      {% endif %}
+
+      <details class="mt-3">
+        <summary style="cursor:pointer; font-size:0.85rem; font-weight:700; color:var(--blue);">Flag / Query to Tech Team</summary>
+        <form method="post" action="/teacher/query" class="mt-2">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <input type="hidden" name="student_id" value="{{ student.student_id }}">
+          <textarea name="message" rows="2" placeholder="Describe discrepancy or wrong email..." required></textarea>
+          <button class="btn btn-blue btn-sm mt-2" type="submit">Send Query</button>
+        </form>
+      </details>
+    </div>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <h2>My Auto-Batches</h2>
+    {% if batches %}
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Batch ID</th><th>Group</th><th>Students</th><th>Expected</th><th>Status</th><th>Action</th></tr>
+        </thead>
+        <tbody>
+          {% for b in batches %}
+          <tr>
+            <td class="mono"><strong>{{ b.batch_id }}</strong></td>
+            <td>Y{{ b.year }}-{{ b.section }} ({{ b.day_label }})</td>
+            <td>{{ b.student_count }}</td>
+            <td>{{ b.expected_amount | inr }}</td>
+            <td><span class="badge b-{{ b.status }}">{{ b.status }}</span></td>
+            <td>
+              {% if b.status == "OPEN" %}
+                <form method="post" action="/teacher/batches/{{ b.batch_id }}/close" onsubmit="return confirm('Close batch {{ b.batch_id }}? New entries will start a fresh batch.');">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                  <button class="btn btn-dark btn-sm" type="submit">Close Batch</button>
+                </form>
+              {% else %}
+                <span class="small text-muted">{{ b.verified_by or "Waiting verify" }}</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+      <p class="text-muted small">No batches yet. Collect your first student cash entry to auto-create a batch.</p>
+    {% endif %}
+  </div>
+</div>
+
+<div class="card">
+  <h2>Recent Cash Entries (My Desk)</h2>
+  {% if my_recent %}
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Receipt</th><th>Student ID</th><th>Name</th><th>Batch</th><th>Amount</th><th>Time</th></tr></thead>
+      <tbody>
+        {% for r in my_recent %}
+        <tr>
+          <td class="mono">{{ r.receipt_no }}</td>
+          <td class="mono"><strong>{{ r.student_id }}</strong></td>
+          <td>{{ r.name }}</td>
+          <td class="mono">{{ r.batch_id }}</td>
+          <td>{{ r.amount | inr }}</td>
+          <td class="small text-muted">{{ r.collected_at | ist }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+    <p class="text-muted small">No collections recorded yet.</p>
+  {% endif %}
+</div>
+{% endblock %}

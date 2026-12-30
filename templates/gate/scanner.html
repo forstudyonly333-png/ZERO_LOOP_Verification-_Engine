@@ -1,0 +1,43 @@
+{% extends "base_staff.html" %}
+{% block title %}Gate Scanner — {{ event_name }}{% endblock %}
+{% block container_class %}gate-wrap{% endblock %}
+{% block content %}
+<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+  <div>
+    <h1 style="margin:0; font-size:1.35rem;">Gate Entry Scanner</h1>
+    <div class="small text-muted">Match physical JECRC ID card on every GREEN screen.</div>
+  </div>
+  <div style="text-align:right;">
+    <div class="stat-label">Entered</div>
+    <div id="entered-count" style="font-size:1.5rem; font-weight:900; color:var(--green);">{{ entered_count }}</div>
+  </div>
+</div>
+
+<div id="gate-result" class="gate-result">
+  <div id="gate-title" class="gate-title"></div>
+  <div id="gate-id-line" class="gate-id-line mono"></div>
+  <div id="gate-name" class="gate-name"></div>
+  <div id="gate-year" style="font-weight:700; margin-bottom:6px;"></div>
+  <div id="gate-msg" class="gate-msg"></div>
+  <button id="next-scan-btn" class="btn btn-dark mt-3" type="button" style="display:none;">Scan Next Student</button>
+</div>
+
+<div class="card" style="padding:12px;">
+  <div id="reader"></div>
+  <button id="start-scan-btn" class="btn btn-green mt-2" type="button" style="width:100%;">Start Camera Scanner</button>
+</div>
+
+<div class="card">
+  <h3>Dead Phone / Unreadable QR Fallback</h3>
+  <p class="small text-muted" style="margin:0 0 10px;">Check the physical ID card first. Uses the exact same atomic entry lock.</p>
+  <form id="lookup-form" style="display:flex; gap:8px;">
+    <input id="lookup-student-id" type="text" placeholder="Enter Student ID (e.g. SZ0181)" required autocomplete="off">
+    <button class="btn btn-dark" type="submit">Verify ID</button>
+  </form>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/js/html5-qrcode.min.js"></script>
+<script src="/static/js/gate_scanner.js"></script>
+{% endblock %}

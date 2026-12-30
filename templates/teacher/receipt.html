@@ -1,0 +1,25 @@
+{% extends "base_staff.html" %}
+{% block title %}Claim Code Receipt — {{ student.student_id }}{% endblock %}
+{% block content %}
+<div class="claim-box">
+  <span class="badge b-PENDING_VERIFICATION">{% if is_reissue %}Claim Code Reissued{% else %}Cash Recorded &middot; Receipt Issued{% endif %}</span>
+  <h1 style="margin:10px 0 4px;">{{ student.name }}</h1>
+  <div class="mono" style="font-size:1.05rem;">{{ student.student_id }} &middot; {{ student.branch }} Y{{ student.year }}-{{ student.section }}</div>
+
+  <p class="small" style="margin:14px 0 4px;"><strong>SHOWN ONCE &mdash; Hand this claim code to the student now:</strong></p>
+  <div class="claim-code-big">{{ claim_code }}</div>
+
+  <p class="small text-muted" style="margin:8px 0;">
+    Receipt No.: <strong class="mono">{{ receipt_no }}</strong> &middot;
+    Batch: <strong class="mono">{{ batch_id }}</strong><br>
+    {% if not is_reissue %}Amount recorded: <strong>{{ amount | inr }}</strong><br>{% endif %}
+    We store only a secure hash of this code. No email is sent.
+    Once Tech Team verifies batch <strong>{{ batch_id }}</strong>, the student unlocks their pass at <strong>/my-pass</strong>.
+  </p>
+
+  <div style="margin-top:18px; display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
+    <button class="btn btn-outline" type="button" onclick="window.print()">Print Receipt</button>
+    <a class="btn btn-dark" href="/teacher">Back to Teacher Desk</a>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,94 @@
+{% extends "base_staff.html" %}
+{% block title %}Excel Import — {{ event_name }}{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Master Excel Upload</h1>
+    <p class="subtitle">
+      Required columns: <strong>Student ID, Roll No., Name, Branch, Year, Section, Phone, College Email</strong>.
+      Emails must end strictly in <strong class="mono">{{ allowed_email_domain }}</strong>.
+    </p>
+  </div>
+</div>
+
+{% if msg %}<div class="alert alert-ok">{{ msg }}</div>{% endif %}
+{% if err %}<div class="alert alert-err">{{ err }}</div>{% endif %}
+
+<div class="card">
+  <h2>Upload .xlsx File for Preview</h2>
+  <p class="small text-muted">Nothing is saved until you review the preview and click Confirm. Invalid rows are rejected. Re-uploading never changes payment or scan history.</p>
+  <form method="post" action="/admin/import/preview" enctype="multipart/form-data" class="inline-form mt-2">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <input type="file" name="excel_file" accept=".xlsx" required style="width:auto;">
+    <button class="btn btn-dark" type="submit">Validate &amp; Preview</button>
+  </form>
+</div>
+
+{% if preview %}
+<div class="stat-grid">
+  <div class="stat-card"><div class="stat-label">Total Rows</div><div class="stat-value">{{ preview.summary.total_rows }}</div></div>
+  <div class="stat-card"><div class="stat-label">Valid (New)</div><div class="stat-value" style="color:var(--green);">{{ preview.summary.new_count }}</div></div>
+  <div class="stat-card"><div class="stat-label">Valid (Profile Update)</div><div class="stat-value" style="color:var(--blue);">{{ preview.summary.update_count }}</div></div>
+  <div class="stat-card"><div class="stat-label">Rejected (Bad Rows)</div><div class="stat-value" style="color:var(--red);">{{ preview.summary.bad_count }}</div></div>
+</div>
+
+{% if preview.valid_rows %}
+<div class="card">
+  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+    <h2 style="margin:0;">Ready to Import ({{ preview.summary.valid_count }} valid rows)</h2>
+    <form method="post" action="/admin/import/confirm">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <input type="hidden" name="preview_id" value="{{ preview_id }}">
+      <button class="btn btn-green" type="submit">Confirm &amp; Import {{ preview.summary.valid_count }} Valid Rows</button>
+    </form>
+  </div>
+  <div class="table-wrap mt-2">
+    <table>
+      <thead><tr><th>Row</th><th>Student ID</th><th>Roll No.</th><th>Name</th><th>Branch/Y/Sec</th><th>Phone</th><th>Email</th><th>Action</th></tr></thead>
+      <tbody>
+        {% for r in preview.valid_rows[:100] %}
+        <tr>
+          <td>{{ r.row_num }}</td>
+          <td class="mono"><strong>{{ r.student_id }}</strong></td>
+          <td class="mono">{{ r.roll_no }}</td>
+          <td>{{ r.name }}</td>
+          <td>{{ r.branch }} Y{{ r.year }}-{{ r.section }}</td>
+          <td class="mono">{{ r.phone }}</td>
+          <td>{{ r.email }}</td>
+          <td>
+            <span class="badge {% if r.action == 'INSERT' %}b-ACTIVE{% else %}b-PENDING_VERIFICATION{% endif %}">
+              {{ r.action }}
+            </span>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+
+{% if preview.bad_rows %}
+<div class="card" style="border-color:#fca5a5;">
+  <h2 style="color:var(--red);">Rejected Rows ({{ preview.summary.bad_count }} &mdash; will NOT be imported)</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Row</th><th>Student ID</th><th>Roll No.</th><th>Name</th><th>Email</th><th>Why Rejected</th></tr></thead>
+      <tbody>
+        {% for r in preview.bad_rows %}
+        <tr style="background:#fef2f2;">
+          <td>{{ r.row_num }}</td>
+          <td class="mono">{{ r.student_id or "—" }}</td>
+          <td class="mono">{{ r.roll_no or "—" }}</td>
+          <td>{{ r.name or "—" }}</td>
+          <td>{{ r.email or "—" }}</td>
+          <td style="color:var(--red);"><strong>{{ r.errors | join("; ") }}</strong></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+{% endif %}
+{% endblock %}

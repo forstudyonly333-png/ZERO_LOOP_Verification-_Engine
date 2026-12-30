@@ -1,0 +1,51 @@
+{% extends "base_staff.html" %}
+{% block title %}Queries — {{ event_name }}{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Student &amp; Teacher Queries</h1>
+    <p class="subtitle">Verify physical ID card before changing any student email in <a href="/admin/people">People Management</a>.</p>
+  </div>
+</div>
+
+{% if msg %}<div class="alert alert-ok">{{ msg }}</div>{% endif %}
+
+<div class="card">
+  {% if queries %}
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>ID</th><th>Source</th><th>Student ID</th><th>From</th><th>Message</th><th>Status</th><th>Action</th></tr></thead>
+      <tbody>
+        {% for q in queries %}
+        <tr>
+          <td class="mono small"><strong>{{ q.query_id }}</strong></td>
+          <td><span class="badge b-CLOSED">{{ q.source }}</span></td>
+          <td class="mono">{{ q.student_id or "—" }}</td>
+          <td class="small">
+            <strong>{{ q.name }}</strong><br>
+            {{ q.email or q.created_by }}
+            {% if q.branch %}<br>{{ q.branch }} Y{{ q.year }}{% endif %}
+          </td>
+          <td class="small">{{ q.message }}<br><span class="text-muted">{{ q.created_at | ist }}</span></td>
+          <td><span class="badge b-{{ q.status }}">{{ q.status }}</span></td>
+          <td>
+            {% if q.status == "OPEN" %}
+            <form method="post" action="/admin/queries/{{ q.query_id }}/resolve" class="inline-form">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+              <input type="text" name="resolution_note" placeholder="Note" style="width:120px; padding:5px 7px; font-size:0.8rem;">
+              <button class="btn btn-green btn-sm" type="submit">Mark Resolved</button>
+            </form>
+            {% else %}
+              <span class="small text-muted">{{ q.resolved_by }}: {{ q.resolution_note }}</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+    <p class="text-muted">No queries submitted yet.</p>
+  {% endif %}
+</div>
+{% endblock %}

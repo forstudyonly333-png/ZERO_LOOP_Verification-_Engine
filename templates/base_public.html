@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="csrf-token" content="{{ csrf_token }}">
+  <title>{% block title %}{{ event_name }} — Digital Pass{% endblock %}</title>
+  <link rel="stylesheet" href="/static/css/public.css">
+</head>
+<body>
+  <nav class="pub-nav">
+    <a class="brand" href="/">
+      <span class="brand-mark">R27</span>
+      <span>{{ event_name }}</span>
+    </a>
+    <div class="pub-nav-links">
+      <a href="/query">Help</a>
+      <a href="/login">Staff</a>
+      <a class="btn-nav" href="/my-pass">My Pass</a>
+    </div>
+  </nav>
+
+  <main class="pub-container">
+    {% block content %}{% endblock %}
+  </main>
+
+  <a class="fab-help" href="/query">? Ticket Help / Query</a>
+
+  <footer class="pub-footer">
+    {{ event_name }} &middot; {{ college_name }} &middot; Official pull-based digital pass portal. No email OTP required.
+  </footer>
+
+  {% block scripts %}{% endblock %}
+</body>
+</html>

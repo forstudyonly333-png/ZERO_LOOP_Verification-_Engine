@@ -1,0 +1,56 @@
+{% extends "base_staff.html" %}
+{% block title %}Verify Batches — {{ event_name }}{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Cash Batch Verification (/admin/verify)</h1>
+    <p class="subtitle">Count physical cash carefully. Clicking Verify &amp; Unlock activates all eligible students in that batch at once.</p>
+  </div>
+</div>
+
+{% if msg %}<div class="alert alert-ok">{{ msg }}</div>{% endif %}
+{% if err %}<div class="alert alert-err">{{ err }}</div>{% endif %}
+
+<div class="card">
+  {% if batches %}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Batch ID</th>
+          <th>Teacher</th>
+          <th>Group</th>
+          <th>Total / Eligible</th>
+          <th>Expected Cash</th>
+          <th>Counted</th>
+          <th>Shortfall</th>
+          <th>Status</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for b in batches %}
+        <tr>
+          <td class="mono"><strong>{{ b.batch_id }}</strong></td>
+          <td>{{ b.teacher_username }}</td>
+          <td>Y{{ b.year }}-{{ b.section }} ({{ b.day_label }})</td>
+          <td>{{ b.student_count }} / <strong>{{ b.eligible_count }}</strong></td>
+          <td><strong>{{ b.expected_amount | inr }}</strong></td>
+          <td>{% if b.counted_amount is not none %}{{ b.counted_amount | inr }}{% else %}—{% endif %}</td>
+          <td>
+            {% if b.shortfall and b.shortfall > 0 %}
+              <strong style="color:var(--red);">{{ b.shortfall | inr }}</strong>
+            {% elif b.shortfall == 0 %}0{% else %}—{% endif %}
+          </td>
+          <td><span class="badge b-{{ b.status }}">{{ b.status }}</span></td>
+          <td><a class="btn btn-dark btn-sm" href="/admin/verify/{{ b.batch_id }}">Open</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+    <p class="text-muted">No cash batches exist yet.</p>
+  {% endif %}
+</div>
+{% endblock %}

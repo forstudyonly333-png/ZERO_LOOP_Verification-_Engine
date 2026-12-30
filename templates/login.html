@@ -1,0 +1,25 @@
+{% extends "base_public.html" %}
+{% block title %}Staff Login — {{ event_name }}{% endblock %}
+{% block content %}
+<div class="form-card">
+  <h1 style="font-size:1.5rem; margin-bottom:6px;">Staff Sign In</h1>
+  <p style="color:var(--muted); font-size:0.9rem; margin:0 0 18px;">
+    For Faculty Desk (teacher), Tech Team Head (superadmin), and Gate Volunteers (appadmin).
+  </p>
+
+  {% if error %}<div class="alert alert-error">{{ error }}</div>{% endif %}
+
+  <form method="post" action="/login">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <div class="field">
+      <label for="username">Username</label>
+      <input id="username" name="username" type="text" required autocomplete="username" value="{{ username }}">
+    </div>
+    <div class="field">
+      <label for="password">Password</label>
+      <input id="password" name="password" type="password" required autocomplete="current-password">
+    </div>
+    <button type="submit" class="btn btn-gold btn-block">Sign In</button>
+  </form>
+</div>
+{% endblock %}

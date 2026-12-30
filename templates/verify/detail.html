@@ -1,0 +1,113 @@
+{% extends "base_staff.html" %}
+{% block title %}Verify Batch {{ batch.batch_id }} — {{ event_name }}{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Batch <span class="mono">{{ batch.batch_id }}</span></h1>
+    <p class="subtitle">
+      Teacher: <strong>{{ batch.teacher_username }}</strong> &middot;
+      Y{{ batch.year }}-{{ batch.section }} ({{ batch.day_label }}) &middot;
+      <span class="badge b-{{ batch.status }}">{{ batch.status }}</span>
+    </p>
+  </div>
+  <a class="btn btn-outline" href="/admin/verify">&larr; All Batches</a>
+</div>
+
+{% if msg %}<div class="alert alert-ok">{{ msg }}</div>{% endif %}
+{% if err %}<div class="alert alert-err">{{ err }}</div>{% endif %}
+
+<div class="stat-grid">
+  <div class="stat-card">
+    <div class="stat-label">Students in Batch</div>
+    <div class="stat-value">{{ batch.student_count }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Eligible (Pending Verify)</div>
+    <div class="stat-value">{{ eligible_count }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Expected Cash</div>
+    <div class="stat-value">{{ expected_amount | inr }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Last Counted</div>
+    <div class="stat-value">{% if batch.counted_amount is not none %}{{ batch.counted_amount | inr }}{% else %}—{% endif %}</div>
+  </div>
+</div>
+
+{% if batch.status != "VERIFIED" %}
+<div class="card">
+  <h2>Verify &amp; Unlock Batch</h2>
+  <p class="small text-muted">
+    Only <strong>PENDING_VERIFICATION</strong> students are unlocked. <strong>HOLD</strong> and <strong>REVOKED</strong> students are skipped.
+    If cash is short, put unpaid students on HOLD with a reason first, then enter the exact counted cash.
+  </p>
+  <form method="post" action="/admin/verify/{{ batch.batch_id }}/unlock" class="inline-form mt-2" onsubmit="return confirm('Unlock {{ eligible_count }} eligible passes for ₹' + this.counted_amount.value + '?');">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <label class="lbl" style="margin:0;">Physically Counted Cash (₹)</label>
+    <input type="number" name="counted_amount" value="{{ expected_amount }}" min="0" step="1" style="width:160px;" required>
+    <button class="btn btn-green" type="submit">Verify &amp; Unlock Batch</button>
+  </form>
+</div>
+{% else %}
+<div class="alert alert-ok">
+  Verified by <strong>{{ batch.verified_by }}</strong> on {{ batch.verified_at | ist }}.
+  Counted: <strong>{{ batch.counted_amount | inr }}</strong> &middot; Shortfall: <strong>{{ (batch.shortfall or 0) | inr }}</strong>.
+</div>
+{% endif %}
+
+<div class="card">
+  <h2>Students in This Batch</h2>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Student ID</th>
+          <th>Roll No.</th>
+          <th>Name</th>
+          <th>Receipt</th>
+          <th>Status</th>
+          <th>Reason</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in students %}
+        <tr>
+          <td class="mono"><strong>{{ s.student_id }}</strong></td>
+          <td class="mono">{{ s.roll_no }}</td>
+          <td>{{ s.name }}</td>
+          <td class="mono small">{{ s.receipt_no or "—" }}</td>
+          <td><span class="badge b-{{ s.status }}">{{ s.status }}</span></td>
+          <td class="small text-muted">{{ s.status_reason or "—" }}</td>
+          <td>
+            {% if s.status == "PENDING_VERIFICATION" %}
+              <form method="post" action="/admin/verify/student/{{ s.student_id }}/hold" class="inline-form">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <input type="hidden" name="batch_id" value="{{ batch.batch_id }}">
+                <input type="text" name="reason" placeholder="Hold reason" required style="width:130px; padding:5px 7px; font-size:0.8rem;">
+                <button class="btn btn-orange btn-sm" type="submit">Hold</button>
+              </form>
+            {% elif s.status == "HOLD" %}
+              <form method="post" action="/admin/verify/student/{{ s.student_id }}/unhold" class="inline-form">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <input type="hidden" name="batch_id" value="{{ batch.batch_id }}">
+                <button class="btn btn-blue btn-sm" type="submit">Return to Verify</button>
+              </form>
+            {% endif %}
+            {% if s.status != "REVOKED" %}
+              <form method="post" action="/admin/verify/student/{{ s.student_id }}/revoke" class="inline-form" style="margin-top:4px;" onsubmit="return confirm('Revoke {{ s.student_id }}? Pass stops working immediately.');">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <input type="hidden" name="batch_id" value="{{ batch.batch_id }}">
+                <input type="text" name="reason" placeholder="Revoke reason" required style="width:130px; padding:5px 7px; font-size:0.8rem;">
+                <button class="btn btn-red btn-sm" type="submit">Revoke</button>
+              </form>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

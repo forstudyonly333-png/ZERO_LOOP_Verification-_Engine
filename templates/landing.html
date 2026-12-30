@@ -1,0 +1,52 @@
+{% extends "base_public.html" %}
+{% block title %}{{ event_name }} — JECRC Pass Portal{% endblock %}
+{% block content %}
+<section class="hero">
+  <div class="hero-badge">{{ college_name }} &middot; Official Fest Pass</div>
+  <h1>{{ event_name }}</h1>
+  <p>
+    Pay cash at your faculty desk, get your one-time claim code, and pull your verified QR pass right here.
+    No email delivery delays. No OTP. Works on any phone.
+  </p>
+
+  <div class="countdown" id="countdown" data-event-date="{{ event_date_iso }}">
+    <div class="cd-box"><span class="cd-num" id="cd-days">--</span><span class="cd-label">Days</span></div>
+    <div class="cd-box"><span class="cd-num" id="cd-hours">--</span><span class="cd-label">Hours</span></div>
+    <div class="cd-box"><span class="cd-num" id="cd-mins">--</span><span class="cd-label">Mins</span></div>
+    <div class="cd-box"><span class="cd-num" id="cd-secs">--</span><span class="cd-label">Secs</span></div>
+  </div>
+
+  <div class="hero-actions">
+    <a class="btn btn-gold" href="/my-pass">Open My Pass</a>
+    <a class="btn btn-outline" href="/query">Need Help / Wrong Email?</a>
+    <a class="btn btn-wa" href="{{ wa_url }}" target="_blank" rel="noopener">WhatsApp Help</a>
+  </div>
+</section>
+
+<section class="info-grid">
+  <div class="card">
+    <div class="step-num">Step 1</div>
+    <h3>Pay {{ ticket_price | inr }} at Faculty Desk</h3>
+    <p>Show your JECRC ID card. Your teacher records your cash entry and hands you a receipt number and claim code (like <strong class="mono">REN-8421</strong>).</p>
+  </div>
+  <div class="card">
+    <div class="step-num">Step 2</div>
+    <h3>Tech Team Verifies Batch</h3>
+    <p>Status stays <strong style="color:var(--yellow);">YELLOW (Pending Verification)</strong> while cash is counted and matched against the batch sheet.</p>
+  </div>
+  <div class="card">
+    <div class="step-num">Step 3</div>
+    <h3>Pull Your Green QR Pass</h3>
+    <p>Enter your Student ID, <strong class="mono">{{ allowed_email_domain }}</strong> email, and claim code on <a href="/my-pass">/my-pass</a> to download your entry QR.</p>
+  </div>
+  <div class="card">
+    <div class="step-num">Gate Entry</div>
+    <h3>One Pass, One Entry</h3>
+    <p>Bring your QR (phone or printout) plus your physical JECRC ID card. Dead phone? Gate volunteers can verify using your Student ID.</p>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/js/countdown.js"></script>
+{% endblock %}

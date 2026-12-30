@@ -1,0 +1,10 @@
+{% extends "base_public.html" %}
+{% block title %}Error {{ status_code }} — {{ event_name }}{% endblock %}
+{% block content %}
+<div class="form-card" style="text-align:center;">
+  <h1 style="font-size:2.4rem; margin-bottom:6px;">{{ status_code }}</h1>
+  <p style="color:var(--muted);">{{ detail }}</p>
+  <a class="btn btn-gold" href="/">Back to Home</a>
+  <a class="btn btn-outline" href="/login">Staff Login</a>
+</div>
+{% endblock %}

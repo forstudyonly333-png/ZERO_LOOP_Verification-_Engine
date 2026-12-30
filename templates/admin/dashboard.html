@@ -1,0 +1,72 @@
+{% extends "base_staff.html" %}
+{% block title %}Admin Dashboard — {{ event_name }}{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Tech Team Dashboard</h1>
+    <p class="subtitle">Real-time cash verification, pass status, queries, and gate entry totals.</p>
+  </div>
+  <div style="display:flex; gap:8px; flex-wrap:wrap;">
+    <a class="btn btn-green" href="/admin/verify">Verify Batches</a>
+    <a class="btn btn-blue" href="/admin/import">Excel Import</a>
+    <a class="btn btn-outline" href="/admin/backup/export">Download Backup (.xlsx)</a>
+  </div>
+</div>
+
+<div class="stat-grid">
+  <div class="stat-card"><div class="stat-label">Total Students</div><div class="stat-value">{{ stats.total_students }}</div></div>
+  <div class="stat-card"><div class="stat-label">Pending Verification</div><div class="stat-value" style="color:var(--yellow);">{{ stats.pending_verification }}</div></div>
+  <div class="stat-card"><div class="stat-label">Active Passes</div><div class="stat-value" style="color:var(--green);">{{ stats.active_passes }}</div></div>
+  <div class="stat-card"><div class="stat-label">On Hold</div><div class="stat-value" style="color:var(--orange);">{{ stats.hold_count }}</div></div>
+  <div class="stat-card"><div class="stat-label">Revoked</div><div class="stat-value" style="color:var(--red);">{{ stats.revoked_count }}</div></div>
+  <div class="stat-card"><div class="stat-label">Open Queries</div><div class="stat-value" style="color:var(--blue);">{{ stats.open_queries }}</div></div>
+  <div class="stat-card"><div class="stat-label">Entered Gate</div><div class="stat-value">{{ stats.entered_count }}</div></div>
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <h2>Teacher-Wise Cash Totals</h2>
+    {% if teacher_totals %}
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Teacher</th><th>Username</th><th>Students</th><th>Total Cash</th></tr></thead>
+        <tbody>
+          {% for row in teacher_totals %}
+          <tr>
+            <td><strong>{{ row.name }}</strong></td>
+            <td class="mono">{{ row._id }}</td>
+            <td>{{ row.students }}</td>
+            <td><strong>{{ row.total_cash | inr }}</strong></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+      <p class="text-muted small">No cash collections recorded yet.</p>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <h2>Recent Audit Log</h2>
+      <a class="small" href="/admin/audit">View all &rarr;</a>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Time</th><th>Who</th><th>Action</th><th>Target</th></tr></thead>
+        <tbody>
+          {% for log in recent_logs %}
+          <tr>
+            <td class="small text-muted">{{ log.when | ist }}</td>
+            <td class="mono small">{{ log.who }}</td>
+            <td class="small"><strong>{{ log.action }}</strong></td>
+            <td class="mono small">{{ log.target_id }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}
